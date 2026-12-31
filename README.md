@@ -25,8 +25,8 @@ Use one `Admin` line per admin. Later changes to `[AutoRcon]` need no restart: t
 | `Key` | the key, on any account |
 | `Both` (default) | either one |
 
-The name is only for the log. Leave the account ID or the hash empty to turn that way off for one admin:
-`Admin=Ann,,<sha256 of key>` can only use the key.
+The name is only for the log. An admin can have just one of the two: `Admin=Ann,<account id>` or
+`Admin=Ann,<sha256 of key>`. The plugin tells them apart by length.
 
 ## Keys
 

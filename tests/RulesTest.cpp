@@ -84,6 +84,20 @@ int main(int Argc, char** Argv)
 	CHECK(Run(Head + "Admin=\"Bob,," + H1 + "\"\n", L"", L"key").Match == EMatch::Key);
 	CHECK(Run(Head + "+Admin=Bob,," + H1 + "\n", L"", L"key").Match == EMatch::Key);
 
+	// short form: a hash in the second field is a key entry, never an account ID
+	const std::string Short = "Admin=Bob," + H1;
+	for (const char* End : { "", "\n", ",\r\n", " , \n" })
+	{
+		CHECK(Run(Head + Short + End, L"", L"key").Match == EMatch::Key);
+		CHECK(std::wstring(Run(Head + Short + End, L"", L"key").Name) == L"Bob");
+	}
+	CHECK(Run(Head + Short, std::wstring(H1.begin(), H1.end()).c_str(), L"").Match == EMatch::No);
+	CHECK(Run(Head + "AuthMode=Key\n" + Short, L"", L"key").Match == EMatch::Key);
+	CHECK(Run(Head + "AuthMode=Id\n" + Short, L"", L"key").Match == EMatch::No);
+	CHECK(Run(Head + Short, L"", L"wrong").Match == EMatch::No && Run(Head + Short, L"", L"wrong").Admins == 1);
+	CHECK(Run(Head + Short + "," + H1, L"", L"key").Match == EMatch::Key);
+	CHECK(Run(Head + "Admin=Bob,,," + H1, L"", L"key").Match == EMatch::No);
+
 	// the hash itself, a prefix or another case of the key is not the key
 	const std::wstring H1Wide(H1.begin(), H1.end());
 	for (const wchar_t* K : { H1Wide.c_str(), L"ke", L"keyy", L"KEY", L"key ", L" key" }) { CHECK(Run(Head + Lines, L"", K).Match == EMatch::No); }

@@ -4,6 +4,8 @@
 //   [AutoRcon]
 //   AuthMode=Both                               Id, Key or Both (either one is enough). Missing: Both.
 //   Admin=<name>,<account id>,<sha256 of key>   one line per admin; an empty field never matches
+//   Admin=<name>,<account id>                   the short forms, for only one of the two
+//   Admin=<name>,<sha256 of key>
 #pragma once
 
 #include <stddef.h>
@@ -70,6 +72,12 @@ namespace Rules
 			return false;
 		}
 	};
+
+	inline bool IsHash(const FSpan& Text)
+	{
+		for (size_t i = 0; i < Text.Len; ++i) { if (!IsHex(Text.Data[i])) { return false; } }
+		return Text.Len == 64;
+	}
 
 	// SHA-256 (FIPS 180-4) of a short message, as 64 lowercase hex characters.
 	inline void Sha256Hex(const uint8_t* Message, size_t Size, wchar_t (&Out)[65])
@@ -244,8 +252,12 @@ namespace Rules
 				Value.Split(L',', Id);
 				Id = Id.Trim();
 				FSpan KeyHash = Value.Trim();
-				bool bHashOk = KeyHash.Len == 64;
-				for (size_t i = 0; i < KeyHash.Len; ++i) { bHashOk &= IsHex(KeyHash.Data[i]); }
+				if (!KeyHash.Len && IsHash(Id))  // <name>,<hash>: far too long for an account ID (32 characters)
+				{
+					KeyHash = Id;
+					Id = FSpan();
+				}
+				const bool bHashOk = IsHash(KeyHash);
 				if ((KeyHash.Len && !bHashOk) || (!KeyHash.Len && !Id.Len))
 				{
 					++Out.BadLines;
