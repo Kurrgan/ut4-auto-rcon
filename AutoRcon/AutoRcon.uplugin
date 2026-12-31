@@ -1,0 +1,19 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "AutoRcon",
+  "Description": "Server-side: gives rcon to listed admins when they join.",
+  "Category": "UnrealTournament.Server",
+  "CreatedBy": "",
+  "CreatedByURL": "",
+  "CanContainContent": false,
+  "EnabledByDefault": true,
+  "Modules": [
+    {
+      "Name": "AutoRcon",
+      "Type": "ServerOnly",
+      "WhitelistPlatforms": [ "Linux" ]
+    }
+  ]
+}
