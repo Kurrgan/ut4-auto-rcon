@@ -157,7 +157,8 @@ private:
 		}
 		if (Decision.BadLines)
 		{
-			UE_LOG(LogAutoRcon, Warning, TEXT("%d Admin line(s) in Mod.ini skipped; expected Admin=<name>,<account id>,<sha256 of key>"), Decision.BadLines);
+			UE_LOG(LogAutoRcon, Warning, TEXT("%d Admin line(s) in Mod.ini skipped; expected Admin=<name>,<account id>,<sha256 of key>%s"), Decision.BadLines,
+				Decision.Mode == Rules::EMode::Both ? TEXT(" with both filled in, because AuthMode=Both") : TEXT(""));
 		}
 		if (Decision.Match == Rules::EMatch::No)
 		{
@@ -170,7 +171,8 @@ private:
 
 	static void GrantRcon(UObject* Player, UObject* PlayerState, const FString& PlayerName, const Rules::FDecision& Decision)
 	{
-		const TCHAR* const How = Decision.Match == Rules::EMatch::Key ? TEXT("key") : TEXT("account ID");
+		const TCHAR* const How = Decision.Match == Rules::EMatch::Both ? TEXT("account ID and key")
+			: Decision.Match == Rules::EMatch::Key ? TEXT("key") : TEXT("account ID");
 		if (BoolMember(PlayerState, TEXT("bIsRconAdmin")))
 		{
 			return;

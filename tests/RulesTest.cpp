@@ -44,8 +44,8 @@ int main(int Argc, char** Argv)
 	const std::string Lines = "Admin=Ann," + AnnId + ",\nAdmin=Bob,," + H1 + "\n";
 	const std::string Head = "[AutoRcon]\n";
 
-	// the three modes, and Both as the default
-	for (const char* Mode : { "", "AuthMode=Both\n", "AuthMode=both\r\n", "AuthMode = \"Both\"\n" })
+	// either one is enough, and that is the default
+	for (const char* Mode : { "", "AuthMode=Either\n", "AuthMode=either\r\n", "AuthMode = \"Either\"\n" })
 	{
 		const std::string F = Head + Mode + Lines;
 		CHECK(Run(F, Ann, L"").Match == EMatch::Id && std::wstring(Run(F, Ann, L"").Name) == L"Ann");
@@ -59,6 +59,20 @@ int main(int Argc, char** Argv)
 	CHECK(Run(Head + "AuthMode=Key\n" + Lines, L"", L"key").Match == EMatch::Key);
 	CHECK(Run(Head + "AuthMode=Key\n" + Lines, Ann, L"").Match == EMatch::No);
 	CHECK(Run(Head + Lines + "AuthMode=Id\n", L"", L"key").Match == EMatch::No);  // the order does not matter
+
+	// Both: the ID and the key of the same line, wherever the mode is written
+	const std::string Full = "Admin=Ann," + AnnId + "," + H1 + "\n";
+	for (const std::string& F : { Head + "AuthMode=Both\n" + Full, Head + Full + "AuthMode=both\n", Head + "AuthMode=Both\n" + Lines + Full })
+	{
+		CHECK(Run(F, Ann, L"key").Match == EMatch::Both && std::wstring(Run(F, Ann, L"key").Name) == L"Ann");
+		CHECK(Run(F, Ann, L"").Match == EMatch::No && Run(F, Ann, L"wrong").Match == EMatch::No);
+		CHECK(Run(F, L"", L"key").Match == EMatch::No && Run(F, L"someone", L"key").Match == EMatch::No);
+	}
+	const FDecision Halves = Run(Head + "AuthMode=Both\n" + Lines + "Admin=Cy," + H1 + "\n", Ann, L"key");  // ID and key from different lines
+	CHECK(Halves.Match == EMatch::No && Halves.Mode == EMode::Both && Halves.BadLines == 3 && Halves.Admins == 0);
+	CHECK(Halves.Name[0] == 0);
+	CHECK(Run(Head + Lines, L"", L"").BadLines == 0 && Run(Head + Lines, L"", L"").Admins == 2);
+	for (const char* Mode : { "", "AuthMode=Id\n", "AuthMode=Key\n", "AuthMode=Either\n" }) { CHECK(Run(Head + Mode + Full, Ann, L"key").Match == (std::string(Mode) == "AuthMode=Id\n" ? EMatch::Id : EMatch::Key)); }
 
 	// nothing is granted by a wrong or empty setting
 	for (const char* Mode : { "AuthMode=\n", "AuthMode=Boht\n", "AuthMode=1\n", "AuthMode=Key;\n" })
@@ -109,7 +123,7 @@ int main(int Argc, char** Argv)
 	CHECK(Run(Head + "[X]\na=b\n" + Head + Lines, Ann, L"").Match == EMatch::Id);
 
 	// encodings
-	const std::string F = Head + "AuthMode=Both\r\n" + Lines;
+	const std::string F = Head + "AuthMode=Either\r\n" + Lines;
 	CHECK(Run(Utf16(F, false), Ann, L"").Match == EMatch::Id && Run(Utf16(F, false), L"", L"key").Match == EMatch::Key);
 	CHECK(Run(Utf16(F, true), Ann, L"").Match == EMatch::Id);
 	CHECK(Run("\xef\xbb\xbf" + F, Ann, L"").Match == EMatch::Id);

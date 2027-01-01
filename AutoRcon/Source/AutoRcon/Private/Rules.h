@@ -2,7 +2,7 @@
 //
 // Mod.ini on the server:
 //   [AutoRcon]
-//   AuthMode=Both                               Id, Key or Both (either one is enough). Missing: Both.
+//   AuthMode=Either                             Id, Key, Either (one is enough) or Both (same line). Missing: Either.
 //   Admin=<name>,<account id>,<sha256 of key>   one line per admin; an empty field never matches
 //   Admin=<name>,<account id>                   the short forms, for only one of the two
 //   Admin=<name>,<sha256 of key>
@@ -13,15 +13,15 @@
 
 namespace Rules
 {
-	enum class EMode { None, Id, Key, Both };
-	enum class EMatch { No, Id, Key };
+	enum class EMode { None, Id, Key, Either, Both };
+	enum class EMatch { No, Id, Key, Both };
 
 	struct FDecision
 	{
 		EMatch Match = EMatch::No;
-		EMode Mode = EMode::None;    // None: no section, or an AuthMode that is not one of the three
+		EMode Mode = EMode::None;    // None: no section, or an AuthMode that is not one of the four
 		int Admins = 0;              // usable Admin lines
-		int BadLines = 0;            // Admin lines that were skipped
+		int BadLines = 0;            // Admin lines that were skipped; in Both mode also those without an ID or a key
 		wchar_t Name[64] = {};       // of the admin that matched
 	};
 
@@ -215,9 +215,10 @@ namespace Rules
 		FDecision Out;
 		wchar_t Hash[65];
 		const bool bHasKey = HashKey(Key, Hash);
-		wchar_t IdName[64] = {}, KeyName[64] = {};
-		bool bInSection = false, bSection = false, bId = false, bKey = false;
-		Out.Mode = EMode::Both;
+		wchar_t IdName[64] = {}, KeyName[64] = {}, BothName[64] = {};
+		bool bInSection = false, bSection = false, bId = false, bKey = false, bBoth = false;
+		int HalfLines = 0;
+		Out.Mode = EMode::Either;
 
 		wchar_t Buffer[1024];
 		FReader Reader(File, Size);
@@ -243,7 +244,8 @@ namespace Rules
 			if (Name.Is(L"AuthMode"))
 			{
 				Value = Value.Trim();
-				Out.Mode = Value.Is(L"Id") ? EMode::Id : Value.Is(L"Key") ? EMode::Key : Value.Is(L"Both") ? EMode::Both : EMode::None;
+				Out.Mode = Value.Is(L"Id") ? EMode::Id : Value.Is(L"Key") ? EMode::Key
+					: Value.Is(L"Either") ? EMode::Either : Value.Is(L"Both") ? EMode::Both : EMode::None;
 			}
 			else if (Name.Is(L"Admin"))
 			{
@@ -264,6 +266,7 @@ namespace Rules
 					continue;
 				}
 				++Out.Admins;
+				if (!KeyHash.Len || !Id.Len) { ++HalfLines; }
 				Label = Label.Trim();
 				auto Remember = [&](wchar_t (&To)[64])
 				{
@@ -271,15 +274,24 @@ namespace Rules
 					for (; i < Label.Len && i < 63; ++i) { To[i] = Label.Data[i] < 0x20 ? L'?' : Label.Data[i]; }
 					To[i] = 0;
 				};
-				if (!bId && Id.Len && Id.Is(LoginId)) { bId = true; Remember(IdName); }
-				if (!bKey && bHasKey && KeyHash.Len && KeyHash.Is(Hash)) { bKey = true; Remember(KeyName); }
+				const bool bIdHere = Id.Len && Id.Is(LoginId);
+				const bool bKeyHere = bHasKey && KeyHash.Len && KeyHash.Is(Hash);
+				if (!bId && bIdHere) { bId = true; Remember(IdName); }
+				if (!bKey && bKeyHere) { bKey = true; Remember(KeyName); }
+				if (!bBoth && bIdHere && bKeyHere) { bBoth = true; Remember(BothName); }
 			}
 		}
 		if (!bSection) { Out.Mode = EMode::None; }
-		// A key says more than an account ID, so it is the one reported when both match.
+		if (Out.Mode == EMode::Both)
+		{
+			Out.Admins -= HalfLines;
+			Out.BadLines += HalfLines;
+		}
+		// A key says more than an account ID, so it is the one reported when Either finds the two.
 		const wchar_t* Matched = nullptr;
-		if (bKey && (Out.Mode == EMode::Key || Out.Mode == EMode::Both)) { Out.Match = EMatch::Key; Matched = KeyName; }
-		else if (bId && (Out.Mode == EMode::Id || Out.Mode == EMode::Both)) { Out.Match = EMatch::Id; Matched = IdName; }
+		if (Out.Mode == EMode::Both) { if (bBoth) { Out.Match = EMatch::Both; Matched = BothName; } }
+		else if (bKey && (Out.Mode == EMode::Key || Out.Mode == EMode::Either)) { Out.Match = EMatch::Key; Matched = KeyName; }
+		else if (bId && (Out.Mode == EMode::Id || Out.Mode == EMode::Either)) { Out.Match = EMatch::Id; Matched = IdName; }
 		for (size_t i = 0; Matched && Matched[i]; ++i) { Out.Name[i] = Matched[i]; }
 		return Out;
 	}
