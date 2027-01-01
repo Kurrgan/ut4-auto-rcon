@@ -98,6 +98,12 @@ int main(int Argc, char** Argv)
 	CHECK(Run(Head + "Admin=\"Bob,," + H1 + "\"\n", L"", L"key").Match == EMatch::Key);
 	CHECK(Run(Head + "+Admin=Bob,," + H1 + "\n", L"", L"key").Match == EMatch::Key);
 
+	// the name may be empty, but its comma must stay
+	CHECK(Run(Head + "Admin=," + AnnId + "\n", Ann, L"").Match == EMatch::Id);
+	CHECK(Run(Head + "Admin=," + H1 + "\n", L"", L"key").Match == EMatch::Key);
+	CHECK(Run(Head + "AuthMode=Both\nAdmin=," + AnnId + "," + H1 + "\n", Ann, L"key").Match == EMatch::Both);
+	CHECK(Run(Head + "Admin=" + AnnId + "\n", Ann, L"").Match == EMatch::No);
+
 	// short form: a hash in the second field is a key entry, never an account ID
 	const std::string Short = "Admin=Bob," + H1;
 	for (const char* End : { "", "\n", ",\r\n", " , \n" })

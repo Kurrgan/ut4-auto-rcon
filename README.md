@@ -18,7 +18,7 @@ as if they had typed `rconauth <password>`. It works in the hub lobby and in mat
 4. Restart the hub. The log says `LogAutoRcon: AutoRcon 0.1.0 loaded`.
 
 Listing admins by account ID is the recommended setup: the admin has nothing to set up. Later changes to `[AutoRcon]`
-need no restart: the file is read at every join. The name is only for the log.
+need no restart: the file is read at every join.
 
 ## Settings
 
@@ -36,6 +36,9 @@ Admin=<name>,<account id>
 Admin=<name>,<sha256 of key>
 Admin=<name>,<account id>,<sha256 of key>
 ```
+
+`<name>` is optional and is not checked against anything, including the player's name in the game. It only labels the
+admin in the log. To leave it out, keep the comma: `Admin=,<account id>`.
 
 ## Keys (optional)
 
