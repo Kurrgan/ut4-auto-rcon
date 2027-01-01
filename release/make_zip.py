@@ -1,4 +1,4 @@
-"""Pack build/stage/AutoRcon and the README:  python3 -B release/make_zip.py   (refuses to overwrite a version)"""
+"""Pack build/stage/AutoRcon with the README and license:  python3 -B release/make_zip.py   (refuses to overwrite a version)"""
 import hashlib
 import json
 import sys
@@ -16,6 +16,7 @@ out.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out, "x", zipfile.ZIP_DEFLATED) as z:
     for p in (stage / "AutoRcon.uplugin", so):
         z.write(p, Path("AutoRcon") / p.relative_to(stage))
-    z.write(ROOT / "README.md", "AutoRcon/README.md")
+    for name in ("README.md", "LICENSE"):
+        z.write(ROOT / name, f"AutoRcon/{name}")
 for p in (so, out):
     print(hashlib.sha256(p.read_bytes()).hexdigest(), p.name)

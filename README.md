@@ -60,5 +60,9 @@ AdminKey=<key>
 
 `python3 -B tests/run_tests.py` checks the matching rules (needs clang). `release/make_zip.py` packs a finished build.
 
+## License
+
+MIT, see `LICENSE`.
+
 [^key]: The game sends the key to every server the admin joins, so give each admin their own key and replace it if it
     may have leaked.
